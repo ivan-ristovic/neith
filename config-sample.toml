@@ -19,6 +19,7 @@ command = "xclip -sel clip"
 preview_cursor_percent = 50
 preview_syntax = "auto"
 preview_bat_args = []
+background = "reset"
 
 [ui.prompt]
 separator = ":"
@@ -33,3 +34,4 @@ separator = "dark-gray"
 marker = "dark-gray"
 query = "white"
 add = "cyan"
+background = "dark-gray"

@@ -1696,6 +1696,8 @@ fn editor_status_message(status: std::process::ExitStatus) -> String {
 
 fn draw(frame: &mut Frame<'_>, app: &mut App) {
     let area = frame.area();
+    let bg_style = ui_bg_style(app);
+    frame.render_widget(Paragraph::new("").style(bg_style), area);
     let outer = Layout::default()
         .direction(Direction::Vertical)
         .constraints([Constraint::Min(1), Constraint::Length(1)])
@@ -1707,7 +1709,7 @@ fn draw(frame: &mut Frame<'_>, app: &mut App) {
     draw_preview(frame, chunks[0], app);
     draw_results(frame, chunks[1], app);
     frame.render_widget(
-        Paragraph::new(app.footer_text()).style(Style::default().fg(Color::DarkGray)),
+        Paragraph::new(app.footer_text()).style(bg_style.fg(Color::DarkGray)),
         outer[1],
     );
     if app.focus == Focus::LibrarySelector {
@@ -1717,12 +1719,13 @@ fn draw(frame: &mut Frame<'_>, app: &mut App) {
         draw_quick_copy(frame, centered_rect(82, 64, area), app);
     }
     if app.focus == Focus::Help {
-        draw_help(frame, centered_rect(78, 78, area));
+        draw_help(frame, centered_rect(78, 78, area), app);
     }
 }
 
 fn draw_preview(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     app.preview_area = Some(area);
+    let bg_style = ui_bg_style(app);
     let title = match app.focus {
         Focus::Preview if app.preview.copy_mode => " Preview [copy] ",
         Focus::Preview => " Preview [focused] ",
@@ -1762,11 +1765,14 @@ fn draw_preview(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     if items.is_empty() {
         items.push(ListItem::new("No preview"));
     }
-    let list = List::new(items).block(Block::new().borders(Borders::BOTTOM).title(title));
+    let list = List::new(items)
+        .block(Block::new().borders(Borders::BOTTOM).title(title))
+        .style(bg_style);
     frame.render_widget(list, area);
 }
 
 fn draw_results(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
+    let bg_style = ui_bg_style(app);
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -1776,7 +1782,7 @@ fn draw_results(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
         ])
         .split(area);
     let prompt = prompt_line(app);
-    frame.render_widget(Paragraph::new(prompt), chunks[0]);
+    frame.render_widget(Paragraph::new(prompt).style(bg_style), chunks[0]);
     if matches!(app.focus, Focus::Results | Focus::AddEntry) {
         frame.set_cursor_position(prompt_cursor_position(app, chunks[0]));
     }
@@ -1796,7 +1802,7 @@ fn draw_results(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
         app.status.clone()
     };
     frame.render_widget(
-        Paragraph::new(header).style(Style::default().fg(Color::DarkGray)),
+        Paragraph::new(header).style(bg_style.fg(Color::DarkGray)),
         chunks[1],
     );
     let items = app
@@ -1808,9 +1814,13 @@ fn draw_results(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     if !app.results.is_empty() {
         state.select(Some(app.selected));
     }
+    let colors = &app.config.app.ui.prompt.colors;
     let list = List::new(items)
         .block(Block::default())
-        .highlight_style(Style::default().bg(Color::DarkGray).fg(Color::White))
+        .style(bg_style)
+        .highlight_style(
+            prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White),
+        )
         .highlight_symbol("> ");
     frame.render_stateful_widget(list, chunks[2], &mut state);
 }
@@ -1937,8 +1947,21 @@ fn prompt_color_style(value: &str, fallback: Color) -> Style {
     Style::default().fg(prompt_color(value, fallback))
 }
 
+fn prompt_bg_style(value: &str, fallback: Color) -> Style {
+    Style::default().bg(prompt_color(value, fallback))
+}
+
+fn ui_bg_style(app: &App) -> Style {
+    let bg = &app.config.app.ui.background;
+    Style::default().bg(prompt_color(bg, Color::Reset))
+}
+
 fn prompt_color(value: &str, fallback: Color) -> Color {
-    match value.trim().to_ascii_lowercase().as_str() {
+    let v = value.trim().to_ascii_lowercase();
+    if let Some(c) = parse_hex_color(&v) {
+        return c;
+    }
+    match v.as_str() {
         "black" => Color::Black,
         "red" => Color::Red,
         "green" => Color::Green,
@@ -1952,6 +1975,17 @@ fn prompt_color(value: &str, fallback: Color) -> Color {
         "reset" | "default" => Color::Reset,
         _ => fallback,
     }
+}
+
+fn parse_hex_color(s: &str) -> Option<Color> {
+    let s = s.strip_prefix('#')?;
+    if s.len() != 6 {
+        return None;
+    }
+    let r = u8::from_str_radix(&s[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&s[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&s[4..6], 16).ok()?;
+    Some(Color::Rgb(r, g, b))
 }
 
 fn prompt_cursor_position(app: &App, area: Rect) -> (u16, u16) {
@@ -2342,7 +2376,9 @@ fn next_highlight_range(
 }
 
 fn draw_library_selector(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
+    let bg_style = ui_bg_style(app);
     frame.render_widget(Clear, area);
+    let colors = &app.config.app.ui.prompt.colors;
     let mut items = vec![ListItem::new("all  all configured libraries")];
     items.extend(
         app.config
@@ -2354,12 +2390,16 @@ fn draw_library_selector(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     state.select(Some(app.library_selector_index));
     let list = List::new(items)
         .block(Block::bordered().title(" Libraries "))
-        .highlight_style(Style::default().bg(Color::DarkGray).fg(Color::White))
+        .style(bg_style)
+        .highlight_style(
+            prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White),
+        )
         .highlight_symbol("> ");
     frame.render_stateful_widget(list, area, &mut state);
 }
 
 fn draw_quick_copy(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
+    let bg_style = ui_bg_style(app);
     frame.render_widget(Clear, area);
     let Some(state) = &app.quick_copy else {
         return;
@@ -2368,6 +2408,7 @@ fn draw_quick_copy(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
         .direction(Direction::Horizontal)
         .constraints([Constraint::Percentage(42), Constraint::Percentage(58)])
         .split(area);
+    let colors = &app.config.app.ui.prompt.colors;
     let items = state
         .blocks
         .iter()
@@ -2378,7 +2419,10 @@ fn draw_quick_copy(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     list_state.select(Some(state.selected));
     let list = List::new(items)
         .block(Block::bordered().title(" Quick Copy "))
-        .highlight_style(Style::default().bg(Color::DarkGray).fg(Color::White))
+        .style(bg_style)
+        .highlight_style(
+            prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White),
+        )
         .highlight_symbol("> ");
     frame.render_stateful_widget(list, chunks[0], &mut list_state);
 
@@ -2396,6 +2440,7 @@ fn draw_quick_copy(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     let preview = selected.map(|block| block.body.clone()).unwrap_or_default();
     let paragraph = Paragraph::new(preview)
         .block(Block::bordered().title(preview_title))
+        .style(bg_style)
         .wrap(Wrap { trim: false });
     frame.render_widget(paragraph, chunks[1]);
 }
@@ -2424,7 +2469,8 @@ fn quick_copy_block_label(index: usize, block: &CodeBlock) -> Line<'static> {
     ])
 }
 
-fn draw_help(frame: &mut Frame<'_>, area: Rect) {
+fn draw_help(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
+    let bg_style = ui_bg_style(app);
     frame.render_widget(Clear, area);
     let items = help_lines()
         .iter()
@@ -2442,7 +2488,7 @@ fn draw_help(frame: &mut Frame<'_>, area: Rect) {
         .collect::<Vec<_>>();
     let list = List::new(items)
         .block(Block::bordered().title(" Help "))
-        .style(Style::default().fg(Color::White));
+        .style(bg_style.fg(Color::White));
     frame.render_widget(list, area);
 }
 

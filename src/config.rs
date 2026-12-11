@@ -56,6 +56,9 @@ pub struct UiConfig {
     #[serde(default)]
     pub preview_bat_args: Vec<String>,
 
+    #[serde(default = "default_ui_background_color")]
+    pub background: String,
+
     #[serde(default)]
     pub prompt: PromptConfig,
 }
@@ -97,6 +100,9 @@ pub struct PromptColorsConfig {
 
     #[serde(default = "default_prompt_add_color")]
     pub add: String,
+
+    #[serde(default = "default_prompt_background_color")]
+    pub background: String,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, Default)]
@@ -131,6 +137,7 @@ impl Default for UiConfig {
             preview_cursor_percent: default_preview_cursor_percent(),
             preview_syntax: PreviewSyntax::Auto,
             preview_bat_args: Vec::new(),
+            background: default_ui_background_color(),
             prompt: PromptConfig::default(),
         }
     }
@@ -157,6 +164,7 @@ impl Default for PromptColorsConfig {
             marker: default_prompt_marker_color(),
             query: default_prompt_query_color(),
             add: default_prompt_add_color(),
+            background: default_prompt_background_color(),
         }
     }
 }
@@ -334,6 +342,14 @@ fn default_prompt_query_color() -> String {
 
 fn default_prompt_add_color() -> String {
     "cyan".to_string()
+}
+
+fn default_prompt_background_color() -> String {
+    "dark-gray".to_string()
+}
+
+fn default_ui_background_color() -> String {
+    "reset".to_string()
 }
 
 fn extend_library_paths(libraries: &mut Vec<Library>, colon_list: &str) {
