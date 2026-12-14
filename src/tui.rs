@@ -1818,9 +1818,7 @@ fn draw_results(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     let list = List::new(items)
         .block(Block::default())
         .style(bg_style)
-        .highlight_style(
-            prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White),
-        )
+        .highlight_style(prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White))
         .highlight_symbol("> ");
     frame.render_stateful_widget(list, chunks[2], &mut state);
 }
@@ -2391,9 +2389,7 @@ fn draw_library_selector(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     let list = List::new(items)
         .block(Block::bordered().title(" Libraries "))
         .style(bg_style)
-        .highlight_style(
-            prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White),
-        )
+        .highlight_style(prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White))
         .highlight_symbol("> ");
     frame.render_stateful_widget(list, area, &mut state);
 }
@@ -2420,9 +2416,7 @@ fn draw_quick_copy(frame: &mut Frame<'_>, area: Rect, app: &mut App) {
     let list = List::new(items)
         .block(Block::bordered().title(" Quick Copy "))
         .style(bg_style)
-        .highlight_style(
-            prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White),
-        )
+        .highlight_style(prompt_bg_style(&colors.background, Color::DarkGray).fg(Color::White))
         .highlight_symbol("> ");
     frame.render_stateful_widget(list, chunks[0], &mut list_state);
 
