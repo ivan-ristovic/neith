@@ -4,10 +4,7 @@ runs:
   using: composite
   steps:
     - name: Install Rust
-      shell: bash
-      run: |
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      uses: actions-rust-lang/setup-rust-toolchain@v2
 
     - name: Cache Cargo
       uses: actions/cache@v4
