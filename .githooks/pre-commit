@@ -1,0 +1,26 @@
+#!/bin/sh
+
+if cargo fmt --all -- --check; then
+    exit 0
+fi
+
+if [ ! -r /dev/tty ]; then
+    echo "Formatting issues found. Run cargo fmt, then stage the changes and commit again."
+    exit 1
+fi
+
+printf "Formatting issues found. Run cargo fmt to fix them? [y/N] "
+read answer </dev/tty
+
+case "$answer" in
+    y|Y|yes|YES)
+        cargo fmt --all || exit 1
+        echo "Files formatted. Review and stage the changes, then commit again."
+        exit 1
+        ;;
+    *)
+        echo "Commit cancelled."
+        exit 1
+        ;;
+esac
+
