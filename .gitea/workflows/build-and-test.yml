@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install dependencies
-        uses: ./.gitea/actions/setup-rust
+        uses: ${{ vars.ACTIONS_ROOT }}/action-setup-rust@v1
 
       - name: Build
         run: ./build
